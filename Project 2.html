@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zambia Marketplace</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.modal-backdrop{
+    backdrop-filter: blur(6px);
+}
+</style>
+</head>
+
+<body class="bg-slate-50 min-h-screen">
+
+<!-- Header -->
+<header class="bg-white shadow-sm border-b sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">
+                MarketZed
+            </h1>
+            <p class="text-sm text-slate-500">
+                Sell anything for only 45 ZMW
+            </p>
+        </div>
+
+        <div class="flex gap-3">
+            <button onclick="showBuyerView()"
+                class="px-4 py-2 rounded-lg bg-indigo-600 text-white">
+                Marketplace
+            </button>
+
+            <button onclick="showSellerView()"
+                class="px-4 py-2 rounded-lg border border-slate-300">
+                Seller Dashboard
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- BUYER VIEW -->
+<section id="buyerView">
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+
+            <h2 class="text-3xl font-bold text-slate-800 mb-4">
+                Find Anything
+            </h2>
+
+            <div class="flex flex-col md:flex-row gap-4">
+
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search products..."
+                    class="flex-1 border rounded-xl p-3"
+                >
+
+                <select
+                    id="categoryFilter"
+                    class="border rounded-xl p-3"
+                >
+                    <option value="all">All Categories</option>
+                    <option>Electronics</option>
+                    <option>Vehicles</option>
+                    <option>Property</option>
+                    <option>Agriculture</option>
+                    <option>General</option>
+                </select>
+
+            </div>
+        </div>
+
+        <div
+            id="listingGrid"
+            class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        </div>
+
+    </div>
+
+</section>
+
+<!-- SELLER VIEW -->
+<section id="sellerView" class="hidden">
+
+    <div class="max-w-3xl mx-auto px-4 py-8">
+
+        <div class="bg-white rounded-2xl shadow-sm p-8">
+
+            <h2 class="text-3xl font-bold text-slate-800 mb-6">
+                Create New Listing
+            </h2>
+
+            <form id="listingForm" class="space-y-4">
+
+                <input
+                    required
+                    id="title"
+                    type="text"
+                    placeholder="Item Title"
+                    class="w-full border p-3 rounded-xl">
+
+                <select
+                    required
+                    id="category"
+                    class="w-full border p-3 rounded-xl">
+
+                    <option value="">Select Category</option>
+                    <option>Electronics</option>
+                    <option>Vehicles</option>
+                    <option>Property</option>
+                    <option>Agriculture</option>
+                    <option>General</option>
+
+                </select>
+
+                <input
+                    required
+                    id="price"
+                    type="number"
+                    placeholder="Price (ZMW)"
+                    class="w-full border p-3 rounded-xl">
+
+                <textarea
+                    required
+                    id="description"
+                    rows="4"
+                    placeholder="Description"
+                    class="w-full border p-3 rounded-xl"></textarea>
+
+                <input
+                    required
+                    id="contact"
+                    type="text"
+                    placeholder="Phone / WhatsApp Number"
+                    class="w-full border p-3 rounded-xl">
+
+                <button
+                    class="w-full bg-indigo-600 text-white p-3 rounded-xl font-semibold">
+                    Submit Listing
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- PAYMENT MODAL -->
+<div
+id="paymentModal"
+class="hidden fixed inset-0 bg-black/50 modal-backdrop flex items-center justify-center z-50">
+
+<div class="bg-white rounded-2xl p-8 w-full max-w-md">
+
+    <h3 class="text-2xl font-bold mb-2">
+        Publish Listing
+    </h3>
+
+    <p class="text-slate-600 mb-6">
+        Pay <strong>45 ZMW</strong> to Publish Your Listing
+    </p>
+
+    <select class="w-full border p-3 rounded-xl mb-4">
+        <option>Airtel Money</option>
+        <option>MTN MoMo</option>
+    </select>
+
+    <input
+        id="momoNumber"
+        type="text"
+        placeholder="Mobile Money Number"
+        class="w-full border p-3 rounded-xl mb-4">
+
+    <button
+        onclick="simulatePayment()"
+        class="w-full bg-green-600 text-white p-3 rounded-xl">
+
+        Simulate Payment Success
+
+    </button>
+
+</div>
+
+</div>
+
+<!-- CONTACT MODAL -->
+<div
+id="contactModal"
+class="hidden fixed inset-0 bg-black/50 modal-backdrop flex items-center justify-center z-50">
+
+<div class="bg-white rounded-2xl p-8 w-full max-w-md">
+
+    <h3 class="text-2xl font-bold mb-4">
+        Seller Contact
+    </h3>
+
+    <p id="sellerNumber" class="text-lg mb-5"></p>
+
+    <button
+        class="w-full bg-green-600 text-white p-3 rounded-xl mb-3">
+
+        Open WhatsApp Chat
+
+    </button>
+
+    <button
+        onclick="closeContactModal()"
+        class="w-full border p-3 rounded-xl">
+
+        Close
+
+    </button>
+
+</div>
+
+</div>
+
+<script>
+
+/* ==========================
+   APP STATE
+========================== */
+
+let listings = [
+{
+title:"iPhone 13",
+category:"Electronics",
+price:12000,
+description:"Excellent condition. 128GB.",
+contact:"+260970111111"
+},
+{
+title:"Toyota Corolla",
+category:"Vehicles",
+price:85000,
+description:"Reliable family car.",
+contact:"+260970222222"
+},
+{
+title:"2 Bedroom House",
+category:"Property",
+price:450000,
+description:"Located in Lusaka.",
+contact:"+260970333333"
+},
+{
+title:"Maize For Sale",
+category:"Agriculture",
+price:2500,
+description:"50kg bags available.",
+contact:"+260970444444"
+}
+];
+
+let pendingListing = null;
+
+/* ==========================
+   RENDER
+========================== */
+
+function renderListings() {
+
+const grid = document.getElementById("listingGrid");
+
+const search =
+document.getElementById("searchInput").value.toLowerCase();
+
+const category =
+document.getElementById("categoryFilter").value;
+
+let filtered = listings.filter(item => {
+
+const matchesSearch =
+item.title.toLowerCase().includes(search) ||
+item.description.toLowerCase().includes(search);
+
+const matchesCategory =
+category === "all" ||
+item.category === category;
+
+return matchesSearch && matchesCategory;
+
+});
+
+grid.innerHTML = filtered.map(item => `
+
+<div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+
+<div class="h-48 bg-slate-200 flex items-center justify-center">
+📦 Product Image
+</div>
+
+<div class="p-5">
+
+<span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full">
+${item.category}
+</span>
+
+<h3 class="font-bold text-lg mt-3">
+${item.title}
+</h3>
+
+<p class="text-slate-600 text-sm mt-2">
+${item.description}
+</p>
+
+<p class="text-2xl font-bold text-indigo-600 mt-4">
+ZMW ${item.price.toLocaleString()}
+</p>
+
+<button
+onclick="contactSeller('${item.contact}')"
+class="w-full mt-4 bg-slate-800 text-white p-3 rounded-xl">
+
+Contact Seller
+
+</button>
+
+</div>
+
+</div>
+
+`).join("");
+
+}
+
+/* ==========================
+   VIEWS
+========================== */
+
+function showBuyerView(){
+document.getElementById("buyerView").classList.remove("hidden");
+document.getElementById("sellerView").classList.add("hidden");
+}
+
+function showSellerView(){
+document.getElementById("sellerView").classList.remove("hidden");
+document.getElementById("buyerView").classList.add("hidden");
+}
+
+/* ==========================
+   CREATE LISTING
+========================== */
+
+document.getElementById("listingForm")
+.addEventListener("submit", function(e){
+
+e.preventDefault();
+
+pendingListing = {
+title: title.value,
+category: category.value,
+price: Number(price.value),
+description: description.value,
+contact: contact.value
+};
+
+document.getElementById("paymentModal")
+.classList.remove("hidden");
+
+});
+
+/* ==========================
+   PAYMENT
+========================== */
+
+function simulatePayment(){
+
+if(!pendingListing) return;
+
+listings.unshift(pendingListing);
+
+renderListings();
+
+pendingListing = null;
+
+document.getElementById("paymentModal")
+.classList.add("hidden");
+
+document.getElementById("listingForm")
+.reset();
+
+alert("Payment Successful! Listing Published.");
+
+showBuyerView();
+
+}
+
+/* ==========================
+   CONTACT
+========================== */
+
+function contactSeller(number){
+
+document.getElementById("sellerNumber")
+.innerText = number;
+
+document.getElementById("contactModal")
+.classList.remove("hidden");
+
+}
+
+function closeContactModal(){
+
+document.getElementById("contactModal")
+.classList.add("hidden");
+
+}
+
+/* ==========================
+   SEARCH
+========================== */
+
+document.getElementById("searchInput")
+.addEventListener("input", renderListings);
+
+document.getElementById("categoryFilter")
+.addEventListener("change", renderListings);
+
+/* INITIAL LOAD */
+renderListings();
+
+</script>
+
+</body>
+</html>
